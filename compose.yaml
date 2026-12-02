@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: monitor
+      POSTGRES_USER: monitor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - monitor-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "monitor"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  monitor:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/monitor
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MONITOR_ADMIN_PASSWORD: ${MONITOR_ADMIN_PASSWORD:?Set MONITOR_ADMIN_PASSWORD}
+      MONITOR_ALLOWED_HOSTS: ${MONITOR_ALLOWED_HOSTS:-localhost}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  monitor-db:
